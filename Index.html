@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silverman Family Dinner Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #FAF7F2;
+  --warm-white: #FFFDF9;
+  --terra: #C4603A;
+  --terra-light: #E8845F;
+  --terra-pale: #F5E6DF;
+  --sage: #7A9E7E;
+  --sage-pale: #EBF2EC;
+  --charcoal: #2C2C2C;
+  --medium: #6B6B6B;
+  --light: #ABABAB;
+  --border: #E8E0D8;
+  --gold: #D4A843;
+  --up: #5A9E6A;
+  --down: #C45050;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--charcoal); min-height: 100vh; }
+
+.header {
+background: var(–charcoal);
+padding: 18px 20px 15px;
+text-align: center;
+position: sticky; top: 0; z-index: 100;
+}
+.header-eyebrow { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–gold); font-weight: 600; margin-bottom: 3px; }
+.header h1 { font-family: ‘Playfair Display’, serif; font-size: 21px; color: white; font-weight: 700; }
+.header-sub { font-size: 11px; color: var(–light); margin-top: 2px; }
+
+.tabs { display: flex; background: var(–warm-white); border-bottom: 1px solid var(–border); position: sticky; top: 74px; z-index: 99; }
+.tab { flex: 1; padding: 12px 8px; text-align: center; font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(–light); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+.tab.active { color: var(–terra); border-bottom-color: var(–terra); }
+.tab-icon { font-size: 15px; display: block; margin-bottom: 2px; }
+
+.screen { display: none; padding: 16px 14px 110px; }
+.screen.active { display: block; }
+
+.week-banner {
+background: linear-gradient(135deg, var(–terra) 0%, var(–terra-light) 100%);
+border-radius: 14px; padding: 16px 18px; margin-bottom: 18px; color: white;
+display: flex; justify-content: space-between; align-items: center;
+}
+.week-banner-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.8; margin-bottom: 3px; }
+.week-banner-date { font-family: ‘Playfair Display’, serif; font-size: 18px; font-weight: 700; }
+.week-banner-note { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+.vote-badge { background: rgba(255,255,255,0.2); border-radius: 50px; padding: 8px 14px; text-align: center; }
+.vote-badge-num { font-size: 22px; font-weight: 700; line-height: 1; }
+.vote-badge-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.8; }
+
+.voter-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(–medium); margin-bottom: 8px; }
+.voter-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.voter-tab { padding: 8px 18px; border-radius: 50px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid var(–border); background: var(–warm-white); color: var(–medium); transition: all 0.15s; }
+.voter-tab.active { background: var(–charcoal); color: white; border-color: var(–charcoal); }
+
+.btn-generate {
+background: var(–terra); color: white; border: none; border-radius: 50px;
+padding: 14px 20px; font-family: ‘DM Sans’, sans-serif; font-size: 14px; font-weight: 600;
+cursor: pointer; width: 100%; margin-bottom: 18px;
+display: flex; align-items: center; justify-content: center; gap: 8px;
+transition: all 0.2s; box-shadow: 0 4px 15px rgba(196,96,58,0.3);
+}
+.btn-generate:hover { background: var(–terra-light); }
+.btn-generate:disabled { background: var(–light); box-shadow: none; cursor: not-allowed; }
+
+.recipe-card {
+background: var(–warm-white); border-radius: 14px; margin-bottom: 12px;
+overflow: hidden; border: 1.5px solid var(–border); transition: border-color 0.2s;
+animation: fadeUp 0.3s ease forwards; opacity: 0; transform: translateY(8px);
+}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+.recipe-card.voted-up { border-color: var(–up); background: #F2FAF3; }
+.recipe-card.voted-down { border-color: #eee; opacity: 0.45; }
+
+.card-body { padding: 14px 14px 10px; }
+.tag-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; }
+.tag { font-size: 9px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 3px 7px; border-radius: 20px; }
+.tag-kid { background: var(–sage-pale); color: #3A7040; }
+.tag-quick { background: #FFF3D4; color: #9A7010; }
+.tag-soup { background: #E8EEFF; color: #405090; }
+.tag-pasta { background: #F0E8FF; color: #6040A0; }
+.tag-protein { background: var(–terra-pale); color: var(–terra); }
+.tag-both { background: #FFFACD; color: #907010; }
+
+.recipe-title { font-family: ‘Playfair Display’, serif; font-size: 16px; font-weight: 700; margin-bottom: 3px; line-height: 1.3; }
+.recipe-source { font-size: 10px; color: var(–terra); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+.recipe-desc { font-size: 12px; color: var(–medium); line-height: 1.5; margin-bottom: 8px; }
+.recipe-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.rpill { font-size: 11px; color: var(–medium); display: flex; align-items: center; gap: 3px; }
+.recipe-link { font-size: 11px; color: var(–terra); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; }
+.recipe-link:hover { text-decoration: underline; }
+
+.vote-row { display: flex; border-top: 1px solid var(–border); }
+.vote-btn { flex: 1; padding: 12px; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: ‘DM Sans’, sans-serif; font-size: 13px; font-weight: 600; transition: background 0.15s; }
+.vote-up { color: var(–up); border-right: 1px solid var(–border); }
+.vote-up:hover, .vote-up.active { background: #F0FAF1; }
+.vote-down { color: var(–down); }
+.vote-down:hover, .vote-down.active { background: #FFF0F0; }
+
+.finalize-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px; background: var(–cream); border-top: 1px solid var(–border); z-index: 200; display: none; }
+.btn-finalize { background: var(–charcoal); color: white; border: none; border-radius: 50px; padding: 15px; font-family: ‘DM Sans’, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; transition: all 0.2s; }
+.btn-finalize:disabled { background: var(–light); cursor: not-allowed; }
+.btn-finalize:not(:disabled):hover { background: #444; }
+
+/* Plan Tab */
+.day-card { background: var(–warm-white); border-radius: 14px; margin-bottom: 12px; overflow: hidden; border: 1.5px solid var(–border); }
+.day-header { padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(–border); }
+.day-name { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+.day-date { font-size: 12px; color: var(–medium); }
+.day-note { font-size: 9px; padding: 3px 8px; border-radius: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.note-quick { background: #FFF3D4; color: #9A7010; }
+.note-free { background: var(–sage-pale); color: #3A7040; }
+.day-body { padding: 13px 14px; }
+.day-meal-name { font-family: ‘Playfair Display’, serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.day-meal-desc { font-size: 12px; color: var(–medium); line-height: 1.4; margin-bottom: 8px; }
+.pnv-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pnv { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
+.pnv-p { background: var(–terra-pale); color: var(–terra); }
+.pnv-s { background: #FFF3D4; color: #9A7010; }
+.pnv-v { background: var(–sage-pale); color: #3A7040; }
+
+.pizza-card { background: var(–charcoal); border-radius: 14px; margin-bottom: 12px; padding: 16px; color: white; display: flex; align-items: center; gap: 14px; }
+.pizza-emoji { font-size: 36px; }
+.pizza-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.6; margin-bottom: 3px; }
+.pizza-title { font-family: ‘Playfair Display’, serif; font-size: 18px; font-weight: 700; }
+.pizza-sub { font-size: 11px; opacity: 0.6; margin-top: 2px; }
+
+/* Grocery Tab */
+.share-bar { background: var(–warm-white); border: 1.5px solid var(–border); border-radius: 12px; padding: 14px; margin-bottom: 16px; display: flex; gap: 10px; align-items: center; }
+.share-text { flex: 1; font-size: 12px; color: var(–medium); line-height: 1.4; }
+.btn-copy { background: var(–terra-pale); color: var(–terra); border: none; border-radius: 8px; padding: 10px 12px; font-family: ‘DM Sans’, sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+.btn-copy:hover { background: var(–terra); color: white; }
+
+.grocery-section { margin-bottom: 18px; }
+.grocery-section-title { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(–terra); padding: 10px 0 7px; border-bottom: 1px solid var(–border); margin-bottom: 6px; }
+.grocery-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(–border); cursor: pointer; }
+.g-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(–border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; color: white; transition: all 0.15s; }
+.grocery-item.checked .g-check { background: var(–sage); border-color: var(–sage); }
+.grocery-item.checked .g-name { text-decoration: line-through; color: var(–light); }
+.g-name { font-size: 14px; flex: 1; }
+.g-qty { font-size: 12px; color: var(–medium); font-weight: 600; }
+
+/* Loading / Empty */
+.loading { text-align: center; padding: 50px 20px; }
+.spinner { width: 36px; height: 36px; border: 3px solid var(–border); border-top-color: var(–terra); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-title { font-family: ‘Playfair Display’, serif; font-size: 16px; color: var(–medium); }
+.loading-sub { font-size: 12px; color: var(–light); margin-top: 5px; }
+
+.empty { text-align: center; padding: 50px 20px; }
+.empty-icon { font-size: 44px; margin-bottom: 14px; }
+.empty-title { font-family: ‘Playfair Display’, serif; font-size: 19px; margin-bottom: 7px; }
+.empty-sub { font-size: 13px; color: var(–medium); line-height: 1.5; }
+
+.toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(–charcoal); color: white; padding: 11px 20px; border-radius: 50px; font-size: 13px; font-weight: 600; z-index: 999; opacity: 0; transition: all 0.25s; white-space: nowrap; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Silverman Family</div>
+  <h1>🍽️ Dinner Planner</h1>
+  <div class="header-sub">Weekly meal voting & grocery lists</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('vote')"><span class="tab-icon">🗳️</span>Vote</div>
+  <div class="tab" onclick="switchTab('plan')"><span class="tab-icon">📅</span>This Week</div>
+  <div class="tab" onclick="switchTab('grocery')"><span class="tab-icon">🛒</span>Groceries</div>
+</div>
+
+<div class="screen active" id="screen-vote">
+  <div class="week-banner">
+    <div>
+      <div class="week-banner-label">Voting for week of</div>
+      <div class="week-banner-date" id="week-label">—</div>
+      <div class="week-banner-note">Pick your 4 favorites to cook this week</div>
+    </div>
+    <div class="vote-badge">
+      <div class="vote-badge-num" id="up-count">0</div>
+      <div class="vote-badge-label">picked</div>
+    </div>
+  </div>
+
+  <div class="voter-label">Voting as:</div>
+  <div class="voter-tabs">
+    <div class="voter-tab active" id="vt-me" onclick="setVoter('Me')">👩 Me</div>
+    <div class="voter-tab" id="vt-hub" onclick="setVoter('Husband')">👨 Husband</div>
+  </div>
+
+<button class="btn-generate" id="btn-gen" onclick="generateRecipes()">✨ Generate This Week’s Recipes</button>
+
+  <div id="recipes-wrap">
+    <div class="empty">
+      <div class="empty-icon">👨‍🍳</div>
+      <div class="empty-title">Ready to plan dinner?</div>
+      <div class="empty-sub">Tap the button above to get 12 fresh recipe ideas — then upvote your 4 favorites to cook this week!</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-plan">
+  <div id="plan-wrap">
+    <div class="empty">
+      <div class="empty-icon">📅</div>
+      <div class="empty-title">No plan yet!</div>
+      <div class="empty-sub">Go vote on your 4 favorites, then tap "Finalize Menu" to see your weekly plan here.</div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-grocery">
+  <div id="grocery-wrap">
+  </div>
+</div>
+
+<div class="finalize-bar" id="finalize-bar">
+  <button class="btn-finalize" id="btn-finalize" onclick="finalizeMenu()" disabled>🎉 Finalize This Week's Menu</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let voter = 'Me';
+let votes = {};
+let recipes = [];
+let weekPlan = [];
+let groceryData = [];
+let checkedItems = new Set();
+
+function getWeekLabel() {
+  const now = new Date();
+  const diff = (now.getDay() + 6) % 7;
+  const mon = new Date(now); mon.setDate(now.getDate() - diff + 7);
+  const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+  const o = { month: 'short', day: 'numeric' };
+  return `${mon.toLocaleDateString('en-US', o)} – ${fri.toLocaleDateString('en-US', o)}`;
+}
+
+function getWeekDates() {
+  const now = new Date();
+  const diff = (now.getDay() + 6) % 7;
+  const mon = new Date(now); mon.setDate(now.getDate() - diff + 7);
+  const names = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
+  const notes = ['Quick meal night','Quick meal night','Free evening','Free evening','🍕 Pizza Night!'];
+  const noteClass = ['note-quick','note-quick','note-free','note-free',''];
+  return names.map((n, i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    return { name: n, date: d.toLocaleDateString('en-US',{month:'short',day:'numeric'}), note: notes[i], cls: noteClass[i], isFriday: i === 4 };
+  });
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function switchTab(tab) {
+  ['vote','plan','grocery'].forEach((t,i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t === tab);
+    document.getElementById('screen-' + t).classList.toggle('active', t === tab);
+  });
+  document.getElementById('finalize-bar').style.display = (tab === 'vote' && recipes.length) ? 'block' : 'none';
+}
+
+function setVoter(who) {
+  voter = who;
+  document.getElementById('vt-me').classList.toggle('active', who === 'Me');
+  document.getElementById('vt-hub').classList.toggle('active', who === 'Husband');
+  renderRecipes();
+}
+
+function upvoteCount() {
+  return Object.values(votes).filter(v => v.Me === 'up' || v.Husband === 'up').length;
+}
+
+function updateFinalize() {
+  const n = upvoteCount();
+  document.getElementById('up-count').textContent = n;
+  const btn = document.getElementById('btn-finalize');
+  btn.disabled = n < 4;
+  btn.textContent = n < 4 ? `🎉 Finalize Menu (need ${4 - n} more upvote${4-n>1?'s':''})` : '🎉 Finalize This Week\'s Menu';
+}
+
+function castVote(id, dir) {
+  if (!votes[id]) votes[id] = { Me: null, Husband: null };
+  votes[id][voter] = votes[id][voter] === dir ? null : dir;
+  renderRecipes();
+  updateFinalize();
+  const n = upvoteCount();
+  if (dir === 'up' && votes[id][voter] === 'up') {
+    toast(n >= 4 ? `✅ 4 meals picked! Ready to finalize.` : `👍 ${n}/4 meals picked`);
+  }
+}
+
+function renderRecipes() {
+  const wrap = document.getElementById('recipes-wrap');
+  if (!recipes.length) return;
+  wrap.innerHTML = recipes.map((r, i) => {
+    const v = votes[r.id] || { Me: null, Husband: null };
+    const myVote = v[voter];
+    const bothUp = v.Me === 'up' && v.Husband === 'up';
+    const someoneElseUp = (voter === 'Me' && v.Husband === 'up' && v.Me !== 'up') || (voter === 'Husband' && v.Me === 'up' && v.Husband !== 'up');
+    const cardClass = myVote === 'up' ? 'voted-up' : myVote === 'down' ? 'voted-down' : '';
+    return `
+    <div class="recipe-card ${cardClass}" style="animation-delay:${i*0.04}s">
+      <div class="card-body">
+        <div class="tag-row">
+          ${r.tags.map(t => `<span class="tag tag-${t.type}">${t.label}</span>`).join('')}
+          ${bothUp ? '<span class="tag tag-both">👫 Both love it!</span>' : ''}
+          ${someoneElseUp ? `<span class="tag tag-both">${voter==='Me'?'👨 Husband':'👩 You'} picked this</span>` : ''}
+        </div>
+        <div class="recipe-title">${r.title}</div>
+        <div class="recipe-source">${r.source}</div>
+        <div class="recipe-desc">${r.description}</div>
+        <div class="recipe-pills">
+          <span class="rpill">🥩 ${r.protein}</span>
+          <span class="rpill">🍚 ${r.starch}</span>
+          <span class="rpill">🥦 ${r.veggie}</span>
+          <span class="rpill">⏱ ${r.time}</span>
+        </div>
+        ${r.url ? `<a href="${r.url}" target="_blank" class="recipe-link">View Recipe ↗</a>` : ''}
+      </div>
+      <div class="vote-row">
+        <button class="vote-btn vote-up ${myVote==='up'?'active':''}" onclick="castVote('${r.id}','up')">
+          ${myVote==='up'?'✅ Picked!':'👍 Yes, make it!'}
+        </button>
+        <button class="vote-btn vote-down ${myVote==='down'?'active':''}" onclick="castVote('${r.id}','down')">
+          ${myVote==='down'?'❌ Skipped':'👎 Not this week'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function generateRecipes() {
+  const btn = document.getElementById('btn-gen');
+  btn.disabled = true;
+  document.getElementById('recipes-wrap').innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <div class="loading-title">Pulling recipes for you...</div>
+      <div class="loading-sub">The Defined Dish & family favorites</div>
+    </div>`;
+  document.getElementById('finalize-bar').style.display = 'none';
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: `Generate 12 family-friendly weeknight dinner recipes for a family with toddlers (under 5). Style: The Defined Dish blog by Alex Snodgrass — simple, wholesome, not too spicy. They love: baked tacos, shrimp scampi, soups, pasta, sheet pan chicken, comfort food. Every recipe MUST have protein + starch + veggie. Include 2 taco/tex-mex, 3 pasta, 2 soups, 2 chicken mains, 2 beef/comfort, 1 seafood. Mix quick weeknight (30 min) and slightly longer. Use REAL URLs from thedefineddish.com when known. Respond ONLY with a valid JSON array, no markdown:
+[{"id":"r1","title":"...","source":"The Defined Dish","description":"1-2 sentences, mention toddler appeal","protein":"...","starch":"...","veggie":"...","time":"30 min","url":"https://thedefineddish.com/...","tags":[{"type":"kid","label":"Kid Fave"},{"type":"quick","label":"30 min"}]}]
+Tag types: kid, quick, soup, pasta, protein` }] })
+    });
+    const data = await res.json();
+    const text = data.content.map(c => c.text||'').join('');
+    recipes = JSON.parse(text.replace(/```json|```/g,'').trim());
+  } catch(e) {
+    recipes = fallbackRecipes();
+  }
+
+  votes = {};
+  recipes.forEach(r => { votes[r.id] = { Me: null, Husband: null }; });
+  renderRecipes();
+  document.getElementById('finalize-bar').style.display = 'block';
+  updateFinalize();
+  btn.disabled = false;
+  btn.innerHTML = '🔄 Regenerate Recipes';
+}
+
+async function finalizeMenu() {
+  const picked = recipes.filter(r => votes[r.id]?.Me === 'up' || votes[r.id]?.Husband === 'up').slice(0, 4);
+  if (picked.length < 4) { toast('Pick at least 4 meals first!'); return; }
+
+  const dates = getWeekDates();
+  const weekdays = dates.filter(d => !d.isFriday);
+  weekPlan = weekdays.map((d, i) => ({ ...d, meal: picked[i] }));
+
+  // Generate grocery list via Claude
+  const mealNames = picked.map(r => `${r.title} (protein: ${r.protein}, starch: ${r.starch}, veggie: ${r.veggie})`).join('; ');
+  
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: `Create a grocery list for these 4 family dinners plus Friday pizza night (frozen pizza + bagged salad kit): ${mealNames}. Also add: 2 frozen pizzas, 1 bagged salad kit. Organize into sections. Respond ONLY with valid JSON, no markdown:
+{"sections":[{"name":"Produce","items":[{"name":"item","qty":"amount"}]}]}
+Sections: Produce, Meat & Seafood, Dairy, Pantry & Dry Goods, Frozen, Bread & Bakery` }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c => c.text||'').join('');
+    groceryData = JSON.parse(text.replace(/```json|```/g,'').trim()).sections;
+  } catch(e) {
+    groceryData = fallbackGrocery(picked);
+  }
+
+  checkedItems = new Set();
+  renderPlan();
+  renderGrocery();
+  switchTab('plan');
+  toast('🎉 Your week is planned!');
+}
+
+function renderPlan() {
+  const dates = getWeekDates();
+  const wrap = document.getElementById('plan-wrap');
+  const shareText = `📅 THIS WEEK'S DINNERS\n` + weekPlan.map(d => `${d.name}: ${d.meal.title}`).join('\n') + `\nFriday: 🍕 Pizza Night!`;
+
+  wrap.innerHTML = `
+    <div class="share-bar">
+      <div class="share-text">📋 Copy your meal plan to paste into Notes or a shared doc</div>
+      <button class="btn-copy" onclick="copyToClipboard(\`${shareText.replace(/`/g,"'")}\`)">Copy Plan</button>
+    </div>
+    ${weekPlan.map(d => `
+    <div class="day-card">
+      <div class="day-header">
+        <div>
+          <div class="day-name">${d.name}</div>
+          <div class="day-date">${d.date}</div>
+        </div>
+        <span class="day-note ${d.cls}">${d.note}</span>
+      </div>
+      <div class="day-body">
+        <div class="day-meal-name">${d.meal.title}</div>
+        <div class="day-meal-desc">${d.meal.description}</div>
+        <div class="pnv-row">
+          <span class="pnv pnv-p">🥩 ${d.meal.protein}</span>
+          <span class="pnv pnv-s">🍚 ${d.meal.starch}</span>
+          <span class="pnv pnv-v">🥦 ${d.meal.veggie}</span>
+        </div>
+        ${d.meal.url ? `<a href="${d.meal.url}" target="_blank" class="recipe-link" style="margin-top:8px;display:inline-flex;">View Recipe ↗</a>` : ''}
+      </div>
+    </div>`).join('')}
+    <div class="pizza-card">
+      <div class="pizza-emoji">🍕</div>
+      <div>
+        <div class="pizza-label">Every Friday</div>
+        <div class="pizza-title">Pizza Night!</div>
+        <div class="pizza-sub">Frozen pizza + bagged salad kit</div>
+      </div>
+    </div>`;
+}
+
+// Staples config
+const STAPLES = {
+  "🥛 Dairy & Fridge": [
+    { name: "Milk", qty: "1 gallon", key: "s-milk" },
+    { name: "String cheese / Babybel", qty: "1 pack", key: "s-cheese" },
+    { name: "Butter", qty: "if needed", key: "s-butter" },
+    { name: "Eggs", qty: "1 dozen", key: "s-eggs" }
+  ],
+  "🍓 Fruit": [
+    { name: "Bananas", qty: "1 bunch", key: "s-bananas" },
+    { name: "Strawberries", qty: "1 lb", key: "s-strawberries" },
+    { name: "Seasonal fruit", qty: "", key: "s-fruit", editable: true }
+  ],
+  "🫙 Dips & Spreads": [
+    { name: "Hummus", qty: "1 tub", key: "s-hummus" },
+    { name: "Guacamole", qty: "1 tub", key: "s-guac" }
+  ],
+  "🥨 Salty Snacks": [
+    { name: "Pretzels or Goldfish", qty: "1 bag", key: "s-pretzels" },
+    { name: "Crackers (Ritz/Triscuit)", qty: "1 box", key: "s-crackers" }
+  ]
+};
+
+let customStaples = JSON.parse(localStorage.getItem('customStaples') || '{}');
+// customStaples = { key: { checked: bool, name: string } }
+
+function renderGrocery() {
+  const wrap = document.getElementById('grocery-wrap');
+  const allItems = groceryData.flatMap(s => s.items.map(i => `• ${i.name}${i.qty ? ' — ' + i.qty : ''}`)).join('\n');
+  const stapleLines = Object.entries(STAPLES).flatMap(([,items]) => items.map(i => `• ${customStaples[i.key]?.name || i.name}${i.qty?' — '+i.qty:''}`)).join('\n');
+  const shareText = `🛒 GROCERY LIST\n\n— WEEKLY STAPLES —\n${stapleLines}\n\n— DINNER INGREDIENTS —\n${allItems}`;
+
+  // Build staples HTML
+  const staplesHTML = Object.entries(STAPLES).map(([section, items]) => `
+    <div class="grocery-section">
+      <div class="grocery-section-title">${section}</div>
+      ${items.map(item => {
+        const custom = customStaples[item.key] || {};
+        const checked = custom.checked || false;
+        const name = custom.name || item.name;
+        return `<div class="grocery-item ${checked?'checked':''}" onclick="toggleStaple('${item.key}', this)">
+          <div class="g-check">${checked?'✓':''}</div>
+          <span class="g-name">${item.editable ? `<input type="text" value="${name}" placeholder="Seasonal fruit..." onclick="event.stopPropagation()" onchange="editStaple('${item.key}', this.value)" style="border:none;background:none;font-family:inherit;font-size:14px;width:150px;outline:none;color:var(--charcoal);">` : name}</span>
+          <span class="g-qty">${item.qty||''}</span>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+
+  // Build dinner ingredients HTML
+  const dinnerHTML = groceryData.length ? `
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--medium);padding:16px 0 10px;border-top:2px solid var(--border);margin-top:4px;">🍽️ Dinner Ingredients</div>
+    ${groceryData.map((section, si) => `
+    <div class="grocery-section">
+      <div class="grocery-section-title">${section.name}</div>
+      ${section.items.map((item, ii) => {
+        const key = `d-${si}-${ii}`;
+        return `<div class="grocery-item ${checkedItems.has(key)?'checked':''}" onclick="toggleItem('${key}', this)">
+          <div class="g-check">${checkedItems.has(key)?'✓':''}</div>
+          <span class="g-name">${item.name}</span>
+          <span class="g-qty">${item.qty||''}</span>
+        </div>`;
+      }).join('')}
+    </div>`).join('')}` : `<div style="padding:16px 0;font-size:13px;color:var(--medium);border-top:2px solid var(--border);margin-top:4px;">Finalize your menu to add dinner ingredients here!</div>`;
+
+  wrap.innerHTML = `
+    <div class="share-bar">
+      <div class="share-text">📋 Copy full list — staples + dinner ingredients — to paste into Notes</div>
+      <button class="btn-copy" onclick="copyToClipboard(\`${shareText.replace(/`/g,"'").replace(/\n/g,'\\n')}\`)">Copy All</button>
+    </div>
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--medium);padding:4px 0 10px;">🏠 Weekly Staples — always on the list</div>
+    ${staplesHTML}
+    ${dinnerHTML}`;
+}
+
+function toggleStaple(key, el) {
+  if (!customStaples[key]) customStaples[key] = {};
+  customStaples[key].checked = !customStaples[key].checked;
+  localStorage.setItem('customStaples', JSON.stringify(customStaples));
+  const check = el.querySelector('.g-check');
+  el.classList.toggle('checked', customStaples[key].checked);
+  check.textContent = customStaples[key].checked ? '✓' : '';
+}
+
+function editStaple(key, val) {
+  if (!customStaples[key]) customStaples[key] = {};
+  customStaples[key].name = val;
+  localStorage.setItem('customStaples', JSON.stringify(customStaples));
+}
+
+function toggleItem(key, el) {
+  if (checkedItems.has(key)) { checkedItems.delete(key); el.classList.remove('checked'); el.querySelector('.g-check').textContent = ''; }
+  else { checkedItems.add(key); el.classList.add('checked'); el.querySelector('.g-check').textContent = '✓'; }
+}
+
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => toast('📋 Copied to clipboard!')).catch(() => toast('Long-press to copy'));
+}
+
+// Fallback recipes if API unavailable
+function fallbackRecipes() {
+  return [
+    {id:"r1",title:"Crunchy Baked Beef Tacos",source:"The Defined Dish",description:"Crispy baked shells with seasoned ground beef and cheddar — kids go wild for the crunch!",protein:"Ground Beef",starch:"Corn Tortillas",veggie:"Lettuce & Tomato",time:"40 min",url:"https://thedefineddish.com/crunchy-baked-beef-tacos/",tags:[{type:"kid",label:"Kid Fave"},{type:"protein",label:"Beef"}]},
+    {id:"r2",title:"Crunchy Baked Turkey Tacos",source:"The Defined Dish",description:"The OG Defined Dish staple — seasoned turkey in crispy shells with queso. Whole family loves it.",protein:"Ground Turkey",starch:"Tortillas",veggie:"Lettuce, Tomato, Cilantro",time:"40 min",url:"https://thedefineddish.com/crunchy-baked-turkey-tacos/",tags:[{type:"kid",label:"Kid Fave"},{type:"protein",label:"Turkey"}]},
+    {id:"r3",title:"Oven-Roasted Shrimp Scampi",source:"The Defined Dish",description:"Hands-off shrimp baked in white wine, garlic & lemon tossed with linguine. Pair with a simple green salad.",protein:"Shrimp",starch:"Linguine",veggie:"Side Salad",time:"30 min",url:"https://thedefineddish.com/oven-roasted-shrimp-scampi/",tags:[{type:"quick",label:"Easy"},{type:"pasta",label:"Pasta"}]},
+    {id:"r4",title:"Creamy Pesto Chicken Pasta",source:"The Defined Dish",description:"Juicy chicken and sweet peas in a dreamy pesto cream sauce — one of the most toddler-requested dinners!",protein:"Chicken",starch:"Pasta",veggie:"Peas",time:"30 min",url:"https://thedefineddish.com/creamy-pesto-chicken-pasta/",tags:[{type:"pasta",label:"Pasta"},{type:"kid",label:"Kid Fave"}]},
+    {id:"r5",title:"One-Pot Chicken Florentine Pasta",source:"The Defined Dish",description:"Sneaky spinach in a creamy one-pot pasta — kids won't even know the greens are in there!",protein:"Chicken",starch:"Pasta",veggie:"Spinach",time:"35 min",url:"https://thedefineddish.com/one-pot-chicken-florentine-pasta/",tags:[{type:"pasta",label:"Pasta"},{type:"quick",label:"One Pot"}]},
+    {id:"r6",title:"One-Pot Hamburger Helper Stroganoff",source:"The Defined Dish",description:"A clean homemade take on the childhood classic — egg noodles and beef in a savory creamy sauce.",protein:"Ground Beef",starch:"Egg Noodles",veggie:"Steamed Broccoli",time:"30 min",url:"https://thedefineddish.com/one-pot-hamburger-helper-beef-stroganoff/",tags:[{type:"quick",label:"One Pot"},{type:"kid",label:"Kid Fave"}]},
+    {id:"r7",title:"King Ranch Chicken Soup",source:"The Defined Dish",description:"Tex-Mex comfort soup with chicken, Ro-Tel, peppers and tortilla strips — a Texas crowd pleaser!",protein:"Chicken",starch:"Tortilla Strips",veggie:"Bell Peppers & Tomatoes",time:"45 min",url:"https://thedefineddish.com/king-ranch-chicken-soup/",tags:[{type:"soup",label:"Soup"},{type:"kid",label:"Crowd Pleaser"}]},
+    {id:"r8",title:"Herbed Chicken Noodle Soup",source:"The Defined Dish",description:"Classic chicken noodle elevated with rosemary, thyme & turmeric. Even the pickiest toddlers ask for seconds.",protein:"Rotisserie Chicken",starch:"Egg Noodles",veggie:"Carrots & Celery",time:"35 min",url:"https://thedefineddish.com/herbed-chicken-noodle-soup/",tags:[{type:"soup",label:"Soup"},{type:"kid",label:"Kid Fave"}]},
+    {id:"r9",title:"Miso Chicken Noodle Soup",source:"The Defined Dish",description:"Cozy umami-rich broth with chicken, ramen noodles & bok choy. Toddlers slurp it right up!",protein:"Chicken",starch:"Ramen Noodles",veggie:"Bok Choy",time:"30 min",url:"https://thedefineddish.com/miso-chicken-noodle-soup/",tags:[{type:"soup",label:"Soup"},{type:"quick",label:"Quick"}]},
+    {id:"r10",title:"Sheet Pan Chicken Piccata",source:"The Defined Dish",description:"Lemony chicken with a simple caper sauce on one sheet pan — roasted potatoes included!",protein:"Chicken Breast",starch:"Roasted Potatoes",veggie:"Caesar Salad",time:"35 min",url:"https://thedefineddish.com/the-best-sheet-pan-chicken-piccata/",tags:[{type:"quick",label:"Sheet Pan"},{type:"protein",label:"Chicken"}]},
+    {id:"r11",title:"Whole Roasted Greek Chicken & Potatoes",source:"The Defined Dish",description:"Lemon-herb chicken slow-roasted over golden crispy potatoes. Feels like a Sunday dinner any night.",protein:"Whole Chicken",starch:"Roasted Potatoes",veggie:"Greek Salad",time:"90 min",url:"https://thedefineddish.com/",tags:[{type:"protein",label:"Chicken"},{type:"kid",label:"Family Style"}]},
+    {id:"r12",title:"Chicken & Rice Taco Skillet",source:"The Defined Dish",description:"One skillet, 25 minutes — Tex-Mex seasoned chicken over fluffy rice. Toddlers devour every bite.",protein:"Ground Chicken",starch:"Rice",veggie:"Corn & Black Beans",time:"25 min",url:"https://thedefineddish.com/",tags:[{type:"quick",label:"One Skillet"},{type:"kid",label:"Kid Fave"}]}
+  ];
+}
+
+function fallbackGrocery(picked) {
+  const produce = [{ name: "Romaine lettuce", qty: "1 head" }, { name: "Cherry tomatoes", qty: "1 pint" }, { name: "Limes", qty: "4" }, { name: "Lemons", qty: "3" }, { name: "Garlic", qty: "1 head" }, { name: "Yellow onion", qty: "2" }, { name: "Fresh cilantro", qty: "1 bunch" }];
+  const meat = picked.flatMap(r => [{ name: r.protein, qty: "as needed" }]);
+  return [
+    { name: "Produce", items: produce },
+    { name: "Meat & Seafood", items: meat },
+    { name: "Dairy", items: [{ name: "Sharp cheddar cheese", qty: "8 oz" }, { name: "Parmesan", qty: "4 oz" }] },
+    { name: "Pantry & Dry Goods", items: [{ name: "Pasta (linguine or penne)", qty: "2 boxes" }, { name: "Chicken or beef broth", qty: "32 oz" }, { name: "Olive oil", qty: "if needed" }, { name: "Taco seasoning", qty: "2 packets" }, { name: "Canned diced tomatoes", qty: "2 cans" }] },
+    { name: "Frozen", items: [{ name: "Frozen pizzas", qty: "2" }] },
+    { name: "Bread & Bakery", items: [{ name: "Corn tortillas (8-10)", qty: "1 pack" }, { name: "Bagged Caesar salad kit", qty: "1" }] }
+  ];
+}
+
+// Init
+document.getElementById('week-label').textContent = getWeekLabel();
+renderGrocery(); // show staples right away
+</script>
+
+</body>
+</html>
